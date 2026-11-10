@@ -59,7 +59,7 @@ class SystemController extends Controller
     {
         RagDocument::where('estado', 'failed')->limit(10)->get()->each(function ($document) {
             $document->update(['estado' => 'pending', 'motivo_fallo' => null]);
-            ProcessRagDocument::dispatch($document->id);
+            ProcessRagDocument::despuesDeResponder($document->id);
         });
 
         return back()->with('status','Hasta 10 documentos fallidos se enviaron nuevamente a procesamiento.');

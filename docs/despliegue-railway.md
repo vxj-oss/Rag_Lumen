@@ -3,7 +3,7 @@
 Guía para publicar el proyecto en [Railway](https://railway.com) con una base de datos MySQL. El repositorio ya trae lo necesario: `Dockerfile`, `railway.json` y la carpeta `docker/`.
 
 > **Cómo queda armado**
-> - **Servicio web** (este repo): un solo contenedor con Apache + el worker de colas (documentos del RAG) + el scheduler (alertas y respaldo diario), gestionados por `supervisord`.
+> - **Servicio web** (este repo): un contenedor con Apache (gestionado por `supervisord`). **No** corre `queue:work` ni `schedule:work`: sondean la base de datos todo el tiempo y evitarían que Railway lo ponga a dormir (*Serverless / App Sleeping*). Los documentos del RAG se procesan justo después de subirlos.
 > - **Servicio MySQL**: base de datos administrada por Railway.
 > - **Volume** montado en `/data`: aquí se guardan firmas, evidencias, documentos del RAG y respaldos. Sin Volume, esos archivos se pierden en cada despliegue.
 >
@@ -113,3 +113,17 @@ Los **archivos** (firmas, evidencias, documentos del RAG) no van en el volcado: 
 - Un solo servicio con Volume ⇒ no se puede escalar a varias réplicas sin mover los archivos a un almacenamiento externo (S3 o similar).
 - Railway cobra por uso (plan Hobby con crédito mensual); la base de datos y el Volume suman al consumo.
 - Los respaldos diarios (`workspace:backup`) se guardan dentro del propio Volume: descarga copias periódicas aparte.
+
+## Ahorro: que el servidor duerma cuando no se usa
+
+1. En Railway activa **Settings → Serverless → Enable Serverless** en el servicio de la app **y** en el de MySQL.
+2. Un servicio duerme tras ~10 minutos sin tráfico saliente. Por eso el contenedor no ejecuta procesos de fondo (cola, scheduler) ni nada que consulte la base de datos de forma periódica.
+3. Mientras alguien tenga la aplicación abierta en el navegador, esta consulta cada pocos segundos (alertas, estado en vivo) y mantiene los servicios despiertos; al cerrar las pestañas empieza la cuenta de los 10 minutos.
+4. La primera visita tras dormir tarda unos segundos extra (arranque del contenedor y de MySQL).
+
+**Consecuencias de no tener scheduler:** las alertas automáticas (`alerts:generate`, antes cada hora) y el respaldo diario (`workspace:backup`, 02:00) ya no se ejecutan solos. Ejecútalos a mano cuando los necesites desde la **Console** del servicio:
+
+```bash
+su -s /bin/sh www-data -c 'php artisan alerts:generate'
+su -s /bin/sh www-data -c 'php artisan workspace:backup --verify'
+```

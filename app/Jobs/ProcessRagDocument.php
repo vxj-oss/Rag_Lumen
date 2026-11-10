@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
+use function Illuminate\Support\defer;
+
 class ProcessRagDocument implements ShouldQueue
 {
     use Queueable;
@@ -29,6 +31,24 @@ class ProcessRagDocument implements ShouldQueue
     public bool $failOnTimeout = true;
 
     public function __construct(private int $ragDocumentId) {}
+
+    /**
+     * Procesa el documento justo después de responder al usuario, dentro de la misma petición.
+     * No necesita worker de colas corriendo: en Railway permite que el servidor duerma cuando no se usa.
+     * (dispatchSync conserva el manejo de errores: si falla, se llama a failed() y el documento queda "Falló".)
+     */
+    public static function despuesDeResponder(int $ragDocumentId): void
+    {
+        defer(function () use ($ragDocumentId) {
+            set_time_limit(300);
+
+            try {
+                static::dispatchSync($ragDocumentId);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
+    }
 
     public function backoff(): array
     {

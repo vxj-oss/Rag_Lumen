@@ -72,11 +72,11 @@ class RagDocumentController extends Controller
             'estado' => RagDocumentStatus::Pending->value,
         ]);
 
-        ProcessRagDocument::dispatch($document->id);
+        ProcessRagDocument::despuesDeResponder($document->id);
 
         return redirect()
             ->route('rag-documents.index')
-            ->with('status', 'Documento subido correctamente. Está pendiente de procesamiento.');
+            ->with('status', 'Documento subido correctamente. Se está procesando; actualiza la lista en unos segundos.');
     }
 
     public function retry(RagDocument $ragDocument): RedirectResponse
@@ -85,7 +85,7 @@ class RagDocumentController extends Controller
 
         $ragDocument->update(['estado' => RagDocumentStatus::Pending->value, 'motivo_fallo' => null]);
 
-        ProcessRagDocument::dispatch($ragDocument->id);
+        ProcessRagDocument::despuesDeResponder($ragDocument->id);
 
         return redirect()
             ->route('rag-documents.index')

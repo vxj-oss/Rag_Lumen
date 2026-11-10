@@ -27,11 +27,4 @@ rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker
 ln -sf ../mods-available/mpm_prefork.load /etc/apache2/mods-enabled/mpm_prefork.load
 ln -sf ../mods-available/mpm_prefork.conf /etc/apache2/mods-enabled/mpm_prefork.conf
 
-# Diagnóstico de Apache (visible en los logs del despliegue).
-echo "== Apache: MPM en mods-enabled =="; ls -la /etc/apache2/mods-enabled | grep -i mpm || true
-echo "== Apache: apache2ctl -t =="; apache2ctl -t 2>&1 | head -5 || true
-echo "== Apache: modulos MPM cargados =="; apache2ctl -M 2>&1 | grep -i mpm || true
-echo "== Variables relacionadas =="; env | grep -i -E "apache|mpm" || true
-echo "== ports.conf =="; cat /etc/apache2/ports.conf
-
 exec /usr/bin/supervisord -n -c /etc/supervisor/conf.d/laravel.conf
