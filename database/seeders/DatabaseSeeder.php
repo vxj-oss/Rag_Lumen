@@ -15,13 +15,20 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RoleSeeder::class);
 
-        $admin = User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $admin = User::firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => 'password',
+                'email_verified_at' => now(),
+            ],
+        );
 
-        $admin->assignRole(RoleName::Administrator->value);
+        if (! $admin->hasRole(RoleName::Administrator->value)) {
+            $admin->assignRole(RoleName::Administrator->value);
+        }
 
         $this->call(DemoDataSeeder::class);
+        $this->call(BulkDemoDataSeeder::class);
     }
 }

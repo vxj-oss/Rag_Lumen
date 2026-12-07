@@ -17,8 +17,12 @@ class UpdateAreaRequest extends FormRequest
         $areaId = $this->route('area')->id;
 
         return [
+            'codigo' => ['nullable', 'string', 'max:30', Rule::unique('areas', 'codigo')->ignore($areaId)],
             'nombre' => ['required', 'string', 'max:100', Rule::unique('areas', 'nombre')->ignore($areaId)],
             'descripcion' => ['nullable', 'string'],
+            'responsable_id' => ['nullable', 'integer', 'exists:empleados,id'],
+            'presupuesto' => ['nullable', 'numeric', 'min:0'],
+            'color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'active' => ['sometimes', 'boolean'],
         ];
     }

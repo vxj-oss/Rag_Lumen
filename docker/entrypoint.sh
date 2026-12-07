@@ -40,6 +40,22 @@ else
     su -s /bin/sh www-data -c 'php artisan migrate --force' || echo "ADVERTENCIA: las migraciones fallaron; revisa la conexión a la base de datos."
 fi
 
+# Carga opcional del volumen de datos de prueba (BulkDemoDataSeeder).
+# En Railway: define SEED_BULK_DATA=1 en el primer despliegue y elimínala después.
+# El marcador vive dentro del Volume para no repetir la carga en cada arranque.
+if [ "${SEED_BULK_DATA:-0}" = "1" ]; then
+    BULK_SEED_MARKER="${PRIVADO}/.bulk-seeded"
+    if [ ! -f "$BULK_SEED_MARKER" ]; then
+        echo "Cargando datos masivos de demostración (BulkDemoDataSeeder)..."
+        if su -s /bin/sh www-data -c 'php artisan db:seed --class=BulkDemoDataSeeder --force --no-interaction'; then
+            touch "$BULK_SEED_MARKER"
+            echo "Datos masivos cargados correctamente."
+        else
+            echo "ADVERTENCIA: falló la carga de datos masivos; el contenedor continuará sin ellos."
+        fi
+    fi
+fi
+
 # En Railway reaparecen los enlaces mpm_event/mpm_worker de la imagen base aunque se hayan borrado al compilar,
 # y Apache aborta con "More than one MPM loaded". Se eliminan aquí, en tiempo de ejecución, y queda solo prefork.
 rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
