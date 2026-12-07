@@ -1,9 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# Imagen para Railway: un solo contenedor con Apache (web), el worker de colas
-# (documentos del RAG) y el scheduler (alertas y respaldos), gestionados por supervisord.
-# Se usa un único servicio porque los archivos subidos (firmas, evidencias, documentos)
-# viven en un Volume de Railway, que solo puede montarse en un servicio.
+# Imagen de la aplicación Laravel con Apache gestionado por supervisord.
+# Puede usarse con MySQL en Railway o con el Compose de evaluación local.
 
 # ---------- 1) Dependencias PHP ----------
 FROM composer:2 AS vendor

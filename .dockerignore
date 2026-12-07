@@ -20,3 +20,6 @@ docs
 _ide_helper.php
 .phpstorm.meta.php
 .phpunit.result.cache
+compose.yaml
+GUIA-EVALUACION.txt
+*.zip

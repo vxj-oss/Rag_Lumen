@@ -1,0 +1,25 @@
+03. Código ejecutable — Proyecto PPP2
+
+1. Inicia Docker Desktop con contenedores Linux o usa Docker Engine con Compose v2.
+2. Extrae todo el ZIP. Abre una terminal en la carpeta que contiene compose.yaml.
+3. Ejecuta este comando. La primera vez requiere Internet para descargar las
+   imágenes y las dependencias.
+
+   docker compose up --build --wait
+
+4. Abre http://127.0.0.1:8080/login e inicia sesión con la cuenta de demostración.
+
+   Correo       admin.demo@example.com
+   Contraseña   password
+
+Al primer arranque se crean las tablas, la cuenta y los datos de ejemplo. En el
+panel puedes abrir Proyectos, seleccionar «Campaña de Lanzamiento EnerPlus» y
+revisar sus tareas. También puedes consultar el registro de clientes y empleados.
+La cuenta de ejemplo está destinada a esta evaluación local.
+
+Para probar las funciones de IA, crea un archivo .env junto a compose.yaml con
+tus claves COHERE_API_KEY y GROQ_API_KEY antes de ejecutar el comando del paso 3.
+Puedes usar el panel, los proyectos y las tareas sin esas claves.
+
+Para detener la aplicación y conservar los datos, ejecuta docker compose down.
+Si el arranque falla, consulta docker compose logs app mysql.

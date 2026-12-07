@@ -1,0 +1,55 @@
+name: proyecto-ppp2-demo
+
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      PPP2_DEMO: "1"
+      APP_NAME: Proyecto PPP2
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://127.0.0.1:8080
+      APP_LOCALE: es
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ppp2_demo
+      DB_USERNAME: ppp2_demo
+      DB_PASSWORD: ppp2_demo_local_db
+      SESSION_SECURE_COOKIE: "false"
+      COHERE_API_KEY: "${COHERE_API_KEY:-}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      MAIL_MAILER: log
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - archivos:/var/www/html/storage/app
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/up') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 30s
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ppp2_demo
+      MYSQL_USER: ppp2_demo
+      MYSQL_PASSWORD: ppp2_demo_local_db
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1"']
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+
+volumes:
+  mysql:
+  archivos:

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Arranque del contenedor en Railway.
+# Arranque del contenedor en Railway o para la evaluación local.
 set -e
 cd /var/www/html
 
@@ -13,13 +13,32 @@ PRIVADO="${FILESYSTEM_PRIVATE_ROOT:-/var/www/html/storage/app/private}"
 mkdir -p "$PRIVADO" storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache "$PRIVADO"
 
+if [ "${PPP2_DEMO:-0}" = "1" ] && [ -z "${APP_KEY:-}" ]; then
+    DEMO_KEY_FILE=storage/app/.demo-app-key
+    if [ ! -s "$DEMO_KEY_FILE" ]; then
+        (umask 077; php -r 'echo "base64:".base64_encode(random_bytes(32)), PHP_EOL;' > "$DEMO_KEY_FILE.tmp")
+        mv "$DEMO_KEY_FILE.tmp" "$DEMO_KEY_FILE"
+    fi
+    APP_KEY="$(cat "$DEMO_KEY_FILE")"
+    export APP_KEY
+fi
+
 # Cachés de configuración y vistas con las variables reales del entorno.
 php artisan config:cache
 php artisan view:cache
 
 # Migraciones al arrancar (idempotente). Así la base queda al día aunque el pre-deploy no se haya ejecutado.
 # Se ejecuta como www-data para que los logs/cachés que genere no queden como root.
-su -s /bin/sh www-data -c "php artisan migrate --force" || echo "ADVERTENCIA: las migraciones fallaron; revisa la conexión a la base de datos."
+if [ "${PPP2_DEMO:-0}" = "1" ]; then
+    su -s /bin/sh www-data -c 'php artisan migrate --force'
+    DEMO_SEED_MARKER=storage/app/.demo-seeded
+    if [ ! -f "$DEMO_SEED_MARKER" ]; then
+        su -s /bin/sh www-data -c 'php artisan db:seed --class=DemoDataSeeder --force'
+        touch "$DEMO_SEED_MARKER"
+    fi
+else
+    su -s /bin/sh www-data -c 'php artisan migrate --force' || echo "ADVERTENCIA: las migraciones fallaron; revisa la conexión a la base de datos."
+fi
 
 # En Railway reaparecen los enlaces mpm_event/mpm_worker de la imagen base aunque se hayan borrado al compilar,
 # y Apache aborta con "More than one MPM loaded". Se eliminan aquí, en tiempo de ejecución, y queda solo prefork.
