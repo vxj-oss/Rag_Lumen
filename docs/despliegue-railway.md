@@ -73,6 +73,32 @@ php artisan app:create-admin
 
 **No ejecutes `php artisan db:seed` a secas**: `DatabaseSeeder` crea un usuario de prueba y los datos de demostración.
 
+### 6.1 Carga automática de datos masivos de prueba (opcional)
+
+Si quieres que el contenedor cargue una sola vez el seeder masivo (`BulkDemoDataSeeder`: clientes, empleados, proyectos, tareas, documentos RAG, normativa, alertas, etc.), agrega esta variable en el servicio web de Railway:
+
+| Variable | Valor |
+|---|---|
+| `SEED_BULK_DATA` | `1` |
+
+Al arrancar, `docker/entrypoint.sh` ejecuta:
+
+```bash
+php artisan db:seed --class=BulkDemoDataSeeder --force --no-interaction
+```
+
+La carga se hace después de `php artisan migrate --force` y antes de levantar Apache. El entrypoint crea el marcador `/data/private/.bulk-seeded` dentro del Volume, así que no se repite en los siguientes despliegues aunque dejes la variable activa.
+
+Recomendaciones:
+
+- Usa esta variable **solo en entornos de prueba o demostración**, nunca sobre una base con datos reales.
+- Después del primer despliegue puedes eliminar `SEED_BULK_DATA`; los datos ya quedaron en MySQL.
+- Si el servicio no tiene Volume, el marcador se pierde en cada despliegue. El seeder es idempotente, pero volverá a ejecutarse y tardará aproximadamente un minuto.
+- El timeout del healthcheck está en 300 segundos (`railway.json`) para dar margen a esta primera carga.
+
+> La variable `PPP2_DEMO` **no** es para Railway: se usa en `compose.yaml` para la evaluación local y solo carga `DemoDataSeeder`. No la actives en producción porque también genera una `APP_KEY` de demostración si falta.
+
+
 ## 7. (Opcional) Llevar tus datos de XAMPP
 
 Solo si quieres conservar lo que ya tienes. Desde tu PC, con el XAMPP encendido:

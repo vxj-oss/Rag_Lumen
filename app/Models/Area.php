@@ -4,11 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'nombre', 'descripcion', 'activa',
+    'codigo', 'nombre', 'descripcion', 'responsable_id', 'presupuesto', 'color', 'activa',
 ])]
 class Area extends Model
 {
@@ -16,12 +17,18 @@ class Area extends Model
     {
         return [
             'activa' => 'boolean',
+            'presupuesto' => 'decimal:2',
         ];
     }
 
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class);
+    }
+
+    public function responsable(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'responsable_id');
     }
 
     public function projects(): BelongsToMany
